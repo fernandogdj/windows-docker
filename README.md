@@ -114,7 +114,89 @@ docker compose restart
 
 ## 🔧 Rede
 
-O container usa uma rede bridge dedicada (`windows_net`) com `NET_ADMIN` e suporte a TUN/TAP para virtualização de rede completa dentro do container.
+Por padrão o container usa uma rede bridge dedicada (`windows_net`) com `NET_ADMIN` e suporte a TUN/TAP para virtualização de rede completa dentro do container.
+
+---
+
+## 🌍 IP Fixo na LAN (macvlan)
+
+Para que a VM tenha um IP próprio acessível por qualquer máquina da rede local, use **macvlan**.
+
+### 1. Descobrir interface e subnet do host
+
+```bash
+ip route | grep default
+# exemplo: default via 192.168.1.1 dev eth0
+
+ip addr show eth0
+```
+
+### 2. Criar a rede macvlan
+
+Ajuste os valores conforme sua rede local:
+
+```bash
+docker network create -d macvlan \
+  --subnet=192.168.1.0/24 \
+  --gateway=192.168.1.1 \
+  --ip-range=192.168.1.200/28 \
+  -o parent=eth0 vlan
+```
+
+> `--ip-range=192.168.1.200/28` reserva os IPs `.200` a `.215` para o Docker, evitando conflito com outros dispositivos.
+
+### 3. Ajustar o docker-compose.yaml
+
+```yaml
+services:
+  windows:
+    image: dockurr/windows
+    container_name: windows
+    environment:
+      VERSION: "10"
+      DISK_SIZE: "50G"
+      RAM_SIZE: "4G"
+      CPU_CORES: "2"
+      USERNAME: "bill"
+      PASSWORD: "windows"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./windows:/storage
+      - ./shared:/storage/shared
+    networks:
+      vlan:
+        ipv4_address: 192.168.1.200
+    restart: always
+    stop_grace_period: 2m
+
+networks:
+  vlan:
+    external: true
+```
+
+> Com macvlan, **não é necessário mapear portas** — todas ficam expostas automaticamente pelo IP da VM.
+
+### 4. Acesso
+
+| Recurso         | Endereço                        |
+|-----------------|---------------------------------|
+| Interface web   | `http://192.168.1.200:8006`     |
+| RDP             | `192.168.1.200:3389`            |
+
+### ⚠️ Limitação do macvlan
+
+O **host Docker não consegue acessar o container** via macvlan por design do driver. Para contornar isso, crie uma interface macvlan no próprio host:
+
+```bash
+ip link add macvlan0 link eth0 type macvlan mode bridge
+ip addr add 192.168.1.201/32 dev macvlan0
+ip link set macvlan0 up
+ip route add 192.168.1.200/32 dev macvlan0
+```
 
 ---
 

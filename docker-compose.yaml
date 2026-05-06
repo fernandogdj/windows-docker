@@ -8,24 +8,21 @@ services:
       RAM_SIZE: "4G"
       CPU_CORES: "2"
       USERNAME: "bill"
-      PASSWORD: "windows"
+      PASSWORD: "portao"
     devices:
       - /dev/kvm
       - /dev/net/tun
     cap_add:
       - NET_ADMIN
-    ports:
-      - 8006:8006
-      - 3389:3389/tcp
-      - 3389:3389/udp
     volumes:
       - ./windows:/storage
       - ./shared:/storage/shared
     networks:
-      - windows_net
+      vlan:
+        ipv4_address: 192.168.1.200   # IP fixo da VM na sua LAN
     restart: always
     stop_grace_period: 2m
 
 networks:
-  windows_net:
-    driver: bridge
+  vlan:
+    external: true
