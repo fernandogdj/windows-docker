@@ -90,7 +90,7 @@ Use qualquer cliente RDP (Windows Remote Desktop, Remmina, etc.):
 Host:     <IP-DO-HOST>
 Porta:    3389
 Usuário:  bill
-Senha:    portao
+Senha:    windows
 ```
 
 ---
@@ -121,6 +121,6 @@ O container usa uma rede bridge dedicada (`windows_net`) com `NET_ADMIN` e supor
 ## ⚠️ Observações
 
 - O container usa `restart: always` — sobe automaticamente após reboot do host.
-- Altere a senha padrão (`portao`) antes de expor as portas externamente.
+- Altere a senha padrão (`windows`) antes de expor as portas externamente.
 - Para uso em produção ou rede pública, considere restringir as portas `8006` e `3389` via firewall.
 - A imagem base é [`dockurr/windows`](https://github.com/dockur/windows).
